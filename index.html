@@ -102,13 +102,9 @@ body.login-locked .app{visibility:hidden}
   const origClr = localStorage.clear.bind(localStorage);
 
   function refreshUI() {
-    if (typeof render === "function") {
-      render();
-    } else if (typeof renderAll === "function") {
-      renderAll();
-    } else {
-      window.dispatchEvent(new Event("storage"));
-    }
+    if (typeof render === "function") render();
+    else if (typeof renderAll === "function") renderAll();
+    else window.dispatchEvent(new Event("storage"));
   }
 
   async function pullData(force) {
@@ -152,39 +148,8 @@ body.login-locked .app{visibility:hidden}
   localStorage.removeItem = function(k) { origRem(k); syncUp(); };
   localStorage.clear = function() { origClr(); syncUp(); };
 
-  // 페이지 열리자마자 즉시 불러오기 (모바일 브라우저 호환)
-  window.addEventListener("DOMContentLoaded", () => pullData(true));
   pullData(true);
-
-  // 2초마다 실시간 동기화
   setInterval(() => pullData(false), 2000);
-})();
-</script>
-</head>
-<body>
-<div id="melodyLogin" role="dialog" aria-modal="true" aria-label="직원 로그인">
- <div class="login-card">
-  <div class="login-mark">M</div>
-  <h1>Melody Lab Studio</h1>
-  <p>INTERNAL STAFF ACCESS</p>
-  <form id="melodyLoginForm">
-   <input id="melodyPassword" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PASSWORD" aria-label="비밀번호" autofocus>
-   <button type="submit">로그인</button>
-   <div id="melodyLoginError" class="login-error" aria-live="polite"></div>
-  </form>
- </div>
-</div>
-<script>
-(function(){
- const PASSWORD='1234';
- const gate=document.getElementById('melodyLogin');
- document.body.classList.add('login-locked');
- document.getElementById('melodyLoginForm').addEventListener('submit',function(e){
-  e.preventDefault();
-  const field=document.getElementById('melodyPassword');
-  if(field.value===PASSWORD){gate.remove();document.body.classList.remove('login-locked');}
-  else{document.getElementById('melodyLoginError').textContent='비밀번호가 올바르지 않습니다.';field.value='';field.focus();}
- });
 })();
 </script>
 
