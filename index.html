@@ -93,13 +93,18 @@ body.login-locked .app{visibility:hidden}
 
 <script>
 (function() {
+  const DB_URL = "https://melody-lab-studio-f341a-default-rtdb.firebaseio.com/melody_data.json";
+
   const xhr = new XMLHttpRequest();
-  xhr.open("GET", "/api/data", false);
+  xhr.open("GET", DB_URL, false);
   try {
     xhr.send();
-    if (xhr.status === 200 && xhr.responseText) {
+    if (xhr.status === 200 && xhr.responseText && xhr.responseText !== "null") {
       const serverData = JSON.parse(xhr.responseText);
-      Object.keys(serverData).forEach(key => localStorage.setItem(key, serverData[key]));
+      localStorage.clear();
+      Object.keys(serverData).forEach(key => {
+        localStorage.setItem(key, serverData[key]);
+      });
     }
   } catch (e) {}
 
@@ -112,18 +117,20 @@ body.login-locked .app{visibility:hidden}
         const k = localStorage.key(i);
         all[k] = localStorage.getItem(k);
       }
-      fetch("/api/data", {
-        method: "POST",
+      fetch(DB_URL, {
+        method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(all)
       });
-    }, 500);
+    }, 400);
   }
 
   const origSet = localStorage.setItem;
   localStorage.setItem = function() { origSet.apply(this, arguments); sync(); };
   const origRem = localStorage.removeItem;
   localStorage.removeItem = function() { origRem.apply(this, arguments); sync(); };
+  const origClr = localStorage.clear;
+  localStorage.clear = function() { origClr.apply(this, arguments); sync(); };
 })();
 </script>
 </head>
