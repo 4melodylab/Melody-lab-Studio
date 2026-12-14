@@ -94,22 +94,43 @@ body.login-locked .app{visibility:hidden}
 <script>
 (function() {
   const DB_URL = "https://melody-lab-studio-f341a-default-rtdb.firebaseio.com/melody_data.json";
+  let lastSnapshot = "";
+  let isWriting = false;
 
-  const xhr = new XMLHttpRequest();
-  xhr.open("GET", DB_URL, false);
-  try {
-    xhr.send();
-    if (xhr.status === 200 && xhr.responseText && xhr.responseText !== "null") {
-      const serverData = JSON.parse(xhr.responseText);
-      localStorage.clear();
-      Object.keys(serverData).forEach(key => {
-        localStorage.setItem(key, serverData[key]);
-      });
+  const origSet = localStorage.setItem.bind(localStorage);
+  const origRem = localStorage.removeItem.bind(localStorage);
+  const origClr = localStorage.clear.bind(localStorage);
+
+  function refreshUI() {
+    if (typeof render === "function") {
+      render();
+    } else if (typeof renderAll === "function") {
+      renderAll();
+    } else {
+      window.dispatchEvent(new Event("storage"));
     }
-  } catch (e) {}
+  }
+
+  async function pullData(force) {
+    if (isWriting) return;
+    if (!force && document.querySelector('.modal-back.open')) return;
+    try {
+      const res = await fetch(DB_URL + "?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) return;
+      const text = await res.text();
+      if (text && text !== "null" && (force || text !== lastSnapshot)) {
+        lastSnapshot = text;
+        const data = JSON.parse(text);
+        origClr();
+        Object.keys(data).forEach(k => origSet(k, data[k]));
+        refreshUI();
+      }
+    } catch (e) {}
+  }
 
   let timer;
-  function sync() {
+  function syncUp() {
+    isWriting = true;
     clearTimeout(timer);
     timer = setTimeout(() => {
       const all = {};
@@ -117,20 +138,26 @@ body.login-locked .app{visibility:hidden}
         const k = localStorage.key(i);
         all[k] = localStorage.getItem(k);
       }
+      const payload = JSON.stringify(all);
+      lastSnapshot = payload;
       fetch(DB_URL, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(all)
-      });
-    }, 400);
+        body: payload
+      }).finally(() => { isWriting = false; });
+    }, 300);
   }
 
-  const origSet = localStorage.setItem;
-  localStorage.setItem = function() { origSet.apply(this, arguments); sync(); };
-  const origRem = localStorage.removeItem;
-  localStorage.removeItem = function() { origRem.apply(this, arguments); sync(); };
-  const origClr = localStorage.clear;
-  localStorage.clear = function() { origClr.apply(this, arguments); sync(); };
+  localStorage.setItem = function(k, v) { origSet(k, v); syncUp(); };
+  localStorage.removeItem = function(k) { origRem(k); syncUp(); };
+  localStorage.clear = function() { origClr(); syncUp(); };
+
+  // 페이지 열리자마자 즉시 불러오기 (모바일 브라우저 호환)
+  window.addEventListener("DOMContentLoaded", () => pullData(true));
+  pullData(true);
+
+  // 2초마다 실시간 동기화
+  setInterval(() => pullData(false), 2000);
 })();
 </script>
 </head>
