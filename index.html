@@ -191,6 +191,25 @@ input:focus,select:focus,textarea:focus{border-color:#7388cf!important;box-shado
 </style>
 </head>
 <body>
+<datalist id="keyboardInventoryOptions">
+<option value="Nord Stage4"></option>
+<option value="Montage 8"></option>
+<option value="Yamaha M8X"></option>
+<option value="S90es"></option>
+<option value="RD 2000"></option>
+<option value="XV5080"></option>
+<option value="Motif Xf7"></option>
+<option value="Motif Xs7"></option>
+<option value="Motif Es7"></option>
+<option value="Montage7"></option>
+<option value="Montage7"></option>
+<option value="Montage m7"></option>
+<option value="Modx7"></option>
+<option value="Hammond Xk5"></option>
+<option value="Fantom7"></option>
+<option value="Triton Pro"></option>
+</datalist>
+
 <div id="studioPassGate" style="position:fixed;inset:0;z-index:100000;background:rgba(12,18,32,.92);display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box">
  <form id="studioPassForm" style="width:min(360px,100%);background:#fff;color:#172033;border-radius:18px;padding:30px;box-sizing:border-box;box-shadow:0 24px 80px rgba(0,0,0,.3);text-align:center">
   <div style="height:42px;display:flex;align-items:center;justify-content:center;margin:0 0 8px"><h2 style="margin:0;font-size:19px;font-weight:700;letter-spacing:-.4px;white-space:nowrap">Melody Lab Studio</h2></div>
@@ -405,7 +424,7 @@ function renderRiderEditor(hostId,raw){
  const values=riderObject(raw);
  host.innerHTML=RIDER_SCHEMA.map((group,gi)=>{
   const playerField=hostId==='mRiderEditor'?'':`<div class="rider-field" style="margin-bottom:8px"><label for="${hostId}_player_${gi}">연주자 이름</label><input id="${hostId}_player_${gi}" list="musicianNameOptions" data-rider-player-group="${gi}" value="${esc(values['player_'+gi]||'')}" placeholder="연주자 이름 입력 또는 선택"></div>`;
-  return `<section class="rider-group ${group.key?'key-group':''}"><h4>${group.name}</h4>${playerField}<div class="rider-fields">${group.fields.map((field,fi)=>{const id=`${hostId}_${gi}_${fi}`;return `<div class="rider-field ${field==='특이사항'?'special':''}"><label for="${id}">${field}</label><input id="${id}" data-rider-group="${gi}" data-rider-field="${fi}" value="${esc(values[gi+'_'+fi]||'')}" placeholder="${field==='특이사항'?'특이사항 입력':'내용 입력'}"></div>`}).join('')}</div></section>`;
+  return `<section class="rider-group ${group.key?'key-group':''}"><h4>${group.name}</h4>${playerField}<div class="rider-fields">${group.fields.map((field,fi)=>{const id=`${hostId}_${gi}_${fi}`;const instrumentPicker=group.key?` list="keyboardInventoryOptions" autocomplete="off"`:'';const placeholder=group.key?'악기 직접 입력 또는 보유 악기 선택':(field==='특이사항'?'특이사항 입력':'내용 입력');return `<div class="rider-field ${field==='특이사항'?'special':''}"><label for="${id}">${field}</label><input id="${id}" data-rider-group="${gi}" data-rider-field="${fi}"${instrumentPicker} value="${esc(values[gi+'_'+fi]||'')}" placeholder="${placeholder}"></div>`}).join('')}</div></section>`;
  }).join('');
  host.querySelectorAll('[data-rider-player-group]').forEach(el=>el.addEventListener('change',()=>loadMusicianIntoEditor(hostId,Number(el.dataset.riderPlayerGroup),el.value)));
  if(values.__legacy){const note=document.createElement('div');note.className='notice';note.textContent='기존 자유 형식 테크라이더가 보존되어 있습니다. 아래 항목에 새로 입력하면 구조화된 형식으로 저장됩니다.';host.prepend(note);}
