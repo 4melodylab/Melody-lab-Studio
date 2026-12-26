@@ -272,7 +272,7 @@ document.getElementById('studioPassForm').addEventListener('submit',function(e){
   <input type="hidden" id="bookingId">
   <div class="form-grid">
    <div class="field"><label>예약 날짜</label><input type="date" id="bDate" required></div>
-   <div class="field"><label>팀</label><input id="bTeamName" type="text" list="bookingTeamOptions" placeholder="팀 이름 선택 또는 직접 입력" autocomplete="off" required><datalist id="bookingTeamOptions"></datalist></div>
+   <div class="field"><label>팀</label><select id="bTeamName" required><option value="">팀 선택 / 선택 해제</option></select></div>
    <div class="field"><label>시작 시간</label><input type="time" id="bStart" value="14:00" required></div>
    <div class="field"><label>종료 시간</label><input type="time" id="bEnd" value="17:00" required></div>
    <div class="field"><label>예약 상태</label><select id="bStatus"><option value="confirmed">예약 확정</option><option value="pending">확인 필요</option></select></div>
@@ -519,10 +519,10 @@ $('prevMonth').onclick=()=>{viewDate.setMonth(viewDate.getMonth()-1);render()};
 $('nextMonth').onclick=()=>{viewDate.setMonth(viewDate.getMonth()+1);render()};
 $('thisMonth').onclick=()=>{viewDate=new Date(today.getFullYear(),today.getMonth(),1);selectedDate=dateKey(today);render()};
 $('addBooking').onclick=()=>newBooking(dateKey(today));$('addSelected').onclick=()=>newBooking(selectedDate);
-function fillBookingTeamInput(value=''){$('bookingTeamOptions').innerHTML=teams.map(t=>`<option value="${esc(t.name)}"></option>`).join('');$('bTeamName').value=value||''}
+function fillBookingTeamInput(value=''){const select=$('bTeamName');const known=teams.map(t=>`<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('');const custom=value&&!teams.some(t=>t.name.trim().toLowerCase()===value.trim().toLowerCase())?`<option value="${esc(value)}">${esc(value)} (기존 입력)</option>`:'';select.innerHTML=`<option value="">팀 선택 / 선택 해제</option>${known}${custom}`;select.value=value||''}
 function newBooking(date){$('bookingForm').reset();$('bookingId').value='';$('bookingTitle').textContent='예약 등록';$('deleteBooking').style.display='none';$('bDate').value=date;$('bStart').value='14:00';$('bEnd').value='17:00';fillBookingTeamInput('');$('bRider').value='';renderRiderEditor('bRiderEditor',$('bRider').value);$('bookingNotice').textContent='종료 시간이 시작 시간보다 빠르면 다음 날 종료로 처리합니다. 심야 예약도 중복 검사합니다.';updateDuration();openModal('bookingModal')}
 window.editBooking=id=>{let b=bookings.find(x=>x.id===id);if(!b)return;$('bookingForm').reset();$('bookingId').value=b.id;$('bookingTitle').textContent='예약 수정';$('deleteBooking').style.display='inline-block';$('bDate').value=b.date;fillBookingTeamInput(teamById(b.teamId)?.name||b.teamName||'');$('bStart').value=b.start;$('bEnd').value=b.end;$('bStatus').value=b.status;$('bRider').value=b.rider||'';renderRiderEditor('bRiderEditor',$('bRider').value);$('bMemo').value=b.memo||'';updateDuration();openModal('bookingModal')};
-$('bTeamName').onchange=()=>{if(!$('bookingId').value){const name=$('bTeamName').value.trim();const matched=teams.find(t=>t.name.trim().toLowerCase()===name.toLowerCase());if(matched){$('bRider').value=matched.rider||'';renderRiderEditor('bRiderEditor',$('bRider').value)}}};
+$('bTeamName').onchange=()=>{if(!$('bookingId').value){const name=$('bTeamName').value.trim();const matched=teams.find(t=>t.name.trim().toLowerCase()===name.toLowerCase());if(matched){$('bRider').value=matched.rider||'';renderRiderEditor('bRiderEditor',$('bRider').value)}else if(!name){$('bRider').value='';renderRiderEditor('bRiderEditor','')}}};
 $('bStart').oninput=updateDuration;$('bEnd').oninput=updateDuration;
 function updateDuration(){let h=duration($('bStart').value,$('bEnd').value);$('durationText').textContent=h?`${h}시간`:'시간을 확인해 주세요.'}
 $('bookingForm').onsubmit=e=>{e.preventDefault();let id=$('bookingId').value,date=$('bDate').value,start=$('bStart').value,end=$('bEnd').value,teamNameInput=$('bTeamName').value.trim();const matchedTeam=teams.find(t=>t.name.trim().toLowerCase()===teamNameInput.toLowerCase());let teamId=matchedTeam?matchedTeam.id:'';let teamName=matchedTeam?'':teamNameInput;if(!teamNameInput){alert('팀 이름을 입력해 주세요.');$('bTeamName').focus();return}if(!date||!start||!end||duration(start,end)<=0){alert('날짜와 시작·종료 시간을 확인해 주세요.');return}
